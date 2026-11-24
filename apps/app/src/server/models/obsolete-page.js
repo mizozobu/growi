@@ -12,7 +12,6 @@ import { removeHeadingSlash } from '@growi/core/dist/utils/path-utils';
 import { differenceInYears } from 'date-fns/differenceInYears';
 import urljoin from 'url-join';
 
-import ExternalUserGroup from '~/features/external-user-group/server/models/external-user-group';
 import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import loggerFactory from '~/utils/logger';
 import { prisma } from '~/utils/prisma';
@@ -810,12 +809,14 @@ export const getPageSchema = (crowi) => {
     pages,
     transferToUserGroup,
   ) {
-    const userGroupModel =
+    const groupCount =
       transferToUserGroup.type === GroupType.userGroup
-        ? UserGroup
-        : ExternalUserGroup;
+        ? await UserGroup.count({ _id: transferToUserGroup.item })
+        : await prisma.externalusergroups.count({
+            where: { id: String(transferToUserGroup.item) },
+          });
 
-    if ((await userGroupModel.count({ _id: transferToUserGroup.item })) === 0) {
+    if (groupCount === 0) {
       throw Error(
         'Cannot find the group to which private pages belong to. _id: ',
         transferToUserGroup.item,
