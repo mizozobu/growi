@@ -153,6 +153,7 @@ export default defineWorkspace([
         // avoids the cross-file MONGO_URI carryover that breaks the second
         // file's setup when the first file's mongo-memory-server is stopped.
         './test/setup/mongo/index.ts',
+        './test/setup/prisma.ts',
         './test/setup/vault-e2e/index.ts',
       ],
       // Vault provisioning is process-wide; running tests in a single fork

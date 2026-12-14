@@ -7,6 +7,7 @@ vi.mock('~/utils/prisma', async (importOriginal) => {
   const mod = await importOriginal<typeof import('~/utils/prisma')>();
   const { getTestDbConfig } = await import('./mongo/test-db-config');
   let prisma: PrismaClient;
+  let boundUri: string | undefined;
   return {
     ...mod,
     get prisma() {
@@ -16,7 +17,13 @@ vi.mock('~/utils/prisma', async (importOriginal) => {
       // un-suffixed base DB, which would otherwise split Prisma and mongoose
       // across two databases. Resolved at first access, after the mongo setup
       // file has connected.
-      prisma ??= mod.createPrisma(getTestDbConfig().mongoUri ?? undefined);
+      const uri = getTestDbConfig().mongoUri ?? undefined;
+      // With `isolate: false` this module outlives a test file, while the next
+      // file may start a new memory server: rebuild the client when the URI changes.
+      if (prisma == null || uri !== boundUri) {
+        prisma = mod.createPrisma(uri);
+        boundUri = uri;
+      }
       return prisma;
     },
   };
