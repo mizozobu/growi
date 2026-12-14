@@ -6,7 +6,6 @@ import { Router } from 'express';
 import { body, param, query, validationResult } from 'express-validator';
 
 import type { ExternalUserGroupRow } from '~/features/external-user-group/server/models/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { externalUserGroupStore } from '~/features/external-user-group/server/service/external-user-group-store';
 import { SupportedAction } from '~/interfaces/activity';
 import type { PageActionOnGroupDelete } from '~/interfaces/user-group';
@@ -608,9 +607,10 @@ export const setup = (crowi: Crowi): Router => {
       const { id } = req.params;
 
       try {
-        const userGroupRelations = await ExternalUserGroupRelation.find({
-          relatedGroup: id,
-        }).populate('relatedUser');
+        const userGroupRelations =
+          await prisma.externalusergrouprelations.findByGroupsWithRelatedUser([
+            id,
+          ]);
         const serialized = userGroupRelations.map((relation) =>
           serializeUserGroupRelationSecurely(relation),
         );

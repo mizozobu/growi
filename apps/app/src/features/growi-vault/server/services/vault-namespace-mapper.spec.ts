@@ -21,14 +21,13 @@ vi.mock('~/server/models/user-group-relation', () => ({
 }));
 
 // Mock ExternalUserGroupRelation for the same reason.
-vi.mock(
-  '~/features/external-user-group/server/models/external-user-group-relation',
-  () => ({
-    default: {
+vi.mock('~/utils/prisma', () => ({
+  prisma: {
+    externalusergrouprelations: {
       findAllUserGroupIdsRelatedToUser: vi.fn(),
     },
-  }),
-);
+  },
+}));
 
 // Mock the logger to suppress output during tests.
 vi.mock('~/utils/logger', () => ({
@@ -49,11 +48,7 @@ const getUserGroupRelation = async () =>
   (await import('~/server/models/user-group-relation')).default;
 
 const getExternalUserGroupRelation = async () =>
-  (
-    await import(
-      '~/features/external-user-group/server/models/external-user-group-relation'
-    )
-  ).default;
+  (await import('~/utils/prisma')).prisma.externalusergrouprelations;
 
 // ---------------------------------------------------------------------------
 // Helpers

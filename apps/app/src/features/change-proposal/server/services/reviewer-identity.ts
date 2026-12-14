@@ -1,5 +1,5 @@
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import UserGroupRelation from '~/server/models/user-group-relation';
+import { prisma } from '~/utils/prisma';
 
 import type { ViewerIdentity } from '../domain';
 
@@ -17,7 +17,7 @@ export const loadViewerIdentity = async (
   const user = { _id: userId };
   const [userGroupIds, externalUserGroupIds] = await Promise.all([
     UserGroupRelation.findAllUserGroupIdsRelatedToUser(user),
-    ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(user),
+    prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(user),
   ]);
   return {
     userId,

@@ -23,7 +23,6 @@ import mongoosePaginate from 'mongoose-paginate-v2';
 import uniqueValidator from 'mongoose-unique-validator';
 import nodePath from 'path';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type {
   IOptionsForCreate,
   IPagePathWithDescendantCount,
@@ -499,7 +498,7 @@ export class PageQueryBuilder {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -552,7 +551,7 @@ export class PageQueryBuilder {
       user != null && userGroups == null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -724,7 +723,7 @@ const findByIdAndViewer: FindByPathAndViewerMethod = async function (
     user != null && userGroups == null
       ? [
           ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-          ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+          ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
             user,
           )),
         ]
@@ -750,7 +749,7 @@ const countByIdAndViewer: CountByPathAndViewerMethod = async function (
     user != null && userGroups == null
       ? [
           ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-          ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+          ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
             user,
           )),
         ]

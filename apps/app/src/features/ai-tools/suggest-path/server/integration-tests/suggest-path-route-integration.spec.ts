@@ -118,14 +118,13 @@ vi.mock('~/server/models/user-group-relation', () => ({
   },
 }));
 
-vi.mock(
-  '~/features/external-user-group/server/models/external-user-group-relation',
-  () => ({
-    default: {
+vi.mock('~/utils/prisma', () => ({
+  prisma: {
+    externalusergrouprelations: {
       findAllUserGroupIdsRelatedToUser: async () => [],
     },
-  }),
-);
+  },
+}));
 
 vi.mock('../services/resolve-parent-grant', () => ({
   resolveParentGrant: mocks.resolveParentGrantMock,

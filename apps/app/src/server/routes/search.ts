@@ -1,4 +1,3 @@
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import {
   parseFacetPagination,
   parseFacetSearchParams,
@@ -14,6 +13,7 @@ import type {
   ISearchResult,
 } from '~/interfaces/search';
 import loggerFactory from '~/utils/logger';
+import { prisma } from '~/utils/prisma';
 
 import type Crowi from '../crowi';
 import UserGroupRelation from '../models/user-group-relation';
@@ -240,7 +240,7 @@ export const setup = (crowi: Crowi, app) => {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]

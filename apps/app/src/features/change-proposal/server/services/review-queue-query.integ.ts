@@ -5,7 +5,6 @@ import mongoose from 'mongoose';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { PageDocument, PageModel } from '~/server/models/page';
 import { UserStatus } from '~/server/models/user/conts';
 import UserGroup from '~/server/models/user-group';
@@ -81,9 +80,11 @@ describe('listReviewQueue', () => {
       relatedGroup: group._id,
       relatedUser: user._id,
     });
-    await ExternalUserGroupRelation.create({
-      relatedGroup: externalGroup._id,
-      relatedUser: user._id,
+    await prisma.externalusergrouprelations.create({
+      data: {
+        relatedGroupId: externalGroup._id,
+        relatedUserId: user._id,
+      },
     });
     return {
       user,
@@ -188,8 +189,10 @@ describe('listReviewQueue', () => {
     });
     await Page.deleteMany({ path: new RegExp(`^${PREFIX}(/|$)`) });
     await UserGroupRelation.deleteMany({ relatedGroup: { $in: groupIds } });
-    await ExternalUserGroupRelation.deleteMany({
-      relatedGroup: { $in: externalGroupIds },
+    await prisma.externalusergrouprelations.deleteMany({
+      where: {
+        relatedGroupId: { in: externalGroupIds },
+      },
     });
     await UserGroup.deleteMany({ _id: { $in: groupIds } });
     await prisma.externalusergroups.deleteMany({
@@ -523,7 +526,10 @@ describe('listReviewQueue', () => {
     }
     const membershipReads = [
       vi.spyOn(UserGroupRelation, 'findAllUserGroupIdsRelatedToUser'),
-      vi.spyOn(ExternalUserGroupRelation, 'findAllUserGroupIdsRelatedToUser'),
+      vi.spyOn(
+        prisma.externalusergrouprelations,
+        'findAllUserGroupIdsRelatedToUser',
+      ),
     ];
     const viewingChecks = vi.spyOn(Page, 'findByIdsAndViewer');
 

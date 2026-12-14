@@ -5,7 +5,6 @@ import { ErrorV3 } from '@growi/core/dist/models';
 import type { Request, RequestHandler } from 'express';
 import { body } from 'express-validator';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { aiReadyGuard } from '~/features/mastra/server/routes/ai-ready-guard';
 import type Crowi from '~/server/crowi';
 import { accessTokenParser } from '~/server/middlewares/access-token-parser';
@@ -14,6 +13,7 @@ import loginRequiredFactory from '~/server/middlewares/login-required';
 import UserGroupRelation from '~/server/models/user-group-relation';
 import type { ApiV3Response } from '~/server/routes/apiv3/interfaces/apiv3-response';
 import loggerFactory from '~/utils/logger';
+import { prisma } from '~/utils/prisma';
 
 import type { SearchService } from '../../../interfaces/suggest-path-types';
 import { generateSuggestions } from '../../services/generate-suggestions';
@@ -153,7 +153,7 @@ export const suggestPathHandlersFactory = (crowi: Crowi): RequestHandler[] => {
 
         const userGroups = [
           ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-          ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+          ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
             user,
           )),
         ];

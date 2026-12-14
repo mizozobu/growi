@@ -5,14 +5,15 @@ import express from 'express';
 import { query } from 'express-validator';
 
 import type { IExternalUserGroupRelationHasId } from '~/features/external-user-group/interfaces/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type Crowi from '~/server/crowi';
 import { accessTokenParser } from '~/server/middlewares/access-token-parser';
 import adminRequiredFactory from '~/server/middlewares/admin-required';
+import { apiV3FormValidator } from '~/server/middlewares/apiv3-form-validator';
 import loginRequiredFactory from '~/server/middlewares/login-required';
 import { serializeUserGroupRelationSecurely } from '~/server/models/serializers/user-group-relation-serializer';
 import type { ApiV3Response } from '~/server/routes/apiv3/interfaces/apiv3-response';
 import loggerFactory from '~/utils/logger';
+import { prisma } from '~/utils/prisma';
 
 const logger = loggerFactory('growi:routes:apiv3:user-group-relation');
 
@@ -24,7 +25,7 @@ export const setup = (crowi: Crowi): Router => {
 
   const validators = {
     list: [
-      query('groupIds').isArray(),
+      query('groupIds').default([]).isArray(),
       query('childGroupIds').optional().isArray(),
     ],
   };
@@ -77,20 +78,23 @@ export const setup = (crowi: Crowi): Router => {
     loginRequiredStrictly,
     adminRequired,
     validators.list,
+    apiV3FormValidator,
     async (req: Request, res: ApiV3Response) => {
       const { query } = req;
 
       try {
-        const relations = await ExternalUserGroupRelation.find({
-          relatedGroup: { $in: query.groupIds },
-        }).populate('relatedUser');
+        const relations =
+          await prisma.externalusergrouprelations.findByGroupsWithRelatedUser(
+            query.groupIds as string[],
+          );
 
         let relationsOfChildGroups: IExternalUserGroupRelationHasId[] | null =
           null;
         if (Array.isArray(query.childGroupIds)) {
-          const _relationsOfChildGroups = await ExternalUserGroupRelation.find({
-            relatedGroup: { $in: query.childGroupIds },
-          }).populate('relatedUser');
+          const _relationsOfChildGroups =
+            await prisma.externalusergrouprelations.findByGroupsWithRelatedUser(
+              query.childGroupIds as string[],
+            );
           relationsOfChildGroups = _relationsOfChildGroups.map((relation) =>
             serializeUserGroupRelationSecurely(relation),
           ); // serialize

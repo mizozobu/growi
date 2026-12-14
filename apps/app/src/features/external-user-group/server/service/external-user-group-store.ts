@@ -2,8 +2,6 @@ import type { ExternalUserGroupRow } from '~/features/external-user-group/server
 import type { GroupStore } from '~/server/service/user-group/group-store';
 import { prisma } from '~/utils/prisma';
 
-import ExternalUserGroupRelation from '../models/external-user-group-relation';
-
 export const externalUserGroupStore: GroupStore<ExternalUserGroupRow> = {
   findById: (id) => prisma.externalusergroups.findUnique({ where: { id } }),
   findWithDescendants: (roots) =>
@@ -15,5 +13,5 @@ export const externalUserGroupStore: GroupStore<ExternalUserGroupRow> = {
     return { deletedCount: count };
   },
   removeRelations: (groups) =>
-    ExternalUserGroupRelation.removeAllByUserGroups(groups),
+    prisma.externalusergrouprelations.removeAllByUserGroups(groups),
 };

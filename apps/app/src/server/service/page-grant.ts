@@ -14,7 +14,6 @@ import {
 import mongoose, { type HydratedDocument } from 'mongoose';
 
 import type { ExternalGroupProviderType } from '~/features/external-user-group/interfaces/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { UserRelatedGroupsData } from '~/interfaces/page';
 import {
   type GroupGrantData,
@@ -520,15 +519,19 @@ class PageGrantService implements IPageGrantService {
       const userGroupRelations = await UserGroupRelation.find({
         relatedGroup: { $in: targetUserGroups.map((g) => g._id) },
       });
-      const externalUserGroupRelations = await ExternalUserGroupRelation.find({
-        relatedGroup: { $in: targetExternalUserGroups.map((g) => g._id) },
-      });
+      const externalUserGroupRelations =
+        await prisma.externalusergrouprelations.findMany({
+          where: {
+            relatedGroupId: {
+              in: targetExternalUserGroups.map((g) => g.id),
+            },
+          },
+        });
       applicableUserIds = Array.from(
-        new Set(
-          [...userGroupRelations, ...externalUserGroupRelations].map(
-            (u) => u.relatedUser as ObjectIdLike,
-          ),
-        ),
+        new Set([
+          ...userGroupRelations.map((u) => u.relatedUser as ObjectIdLike),
+          ...externalUserGroupRelations.map((u) => u.relatedUserId),
+        ]),
       );
 
       const applicableUserGroups = (
@@ -603,16 +606,18 @@ class PageGrantService implements IPageGrantService {
         { relatedGroup: { $in: grantedUserGroups } },
         { _id: 0, relatedUser: 1 },
       );
-      const externalUserGroupRelations = await ExternalUserGroupRelation.find(
-        { relatedGroup: { $in: grantedExternalUserGroups } },
-        { _id: 0, relatedUser: 1 },
-      );
+      const externalUserGroupRelations =
+        await prisma.externalusergrouprelations.findMany({
+          where: {
+            relatedGroupId: { in: grantedExternalUserGroups.map(String) },
+          },
+          select: { relatedUserId: true },
+        });
       applicableUserIds = Array.from(
-        new Set(
-          [...userGroupRelations, ...externalUserGroupRelations].map(
-            (r) => r.relatedUser as ObjectIdLike,
-          ),
-        ),
+        new Set([
+          ...userGroupRelations.map((r) => r.relatedUser as ObjectIdLike),
+          ...externalUserGroupRelations.map((r) => r.relatedUserId),
+        ]),
       );
 
       const applicableUserGroups = (
@@ -680,7 +685,7 @@ class PageGrantService implements IPageGrantService {
       // Add grantCondition for not normalized pages
       const userGroups = [
         ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-        ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+        ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
           user,
         )),
       ];
@@ -960,7 +965,7 @@ class PageGrantService implements IPageGrantService {
       const isUserExistInExternalUserGroup = (
         await Promise.all(
           targetExternalUserGroups.map((group) => {
-            return ExternalUserGroupRelation.countByGroupIdsAndUser(
+            return prisma.externalusergrouprelations.countByGroupIdsAndUser(
               [group._id],
               user,
             );
@@ -987,7 +992,7 @@ class PageGrantService implements IPageGrantService {
       const applicableExternalUserGroups = (
         await Promise.all(
           targetExternalUserGroups.map((group) => {
-            return ExternalUserGroupRelation.findGroupsWithDescendantsByGroupAndUser(
+            return prisma.externalusergrouprelations.findGroupsWithDescendantsByGroupAndUser(
               group,
               user,
             );
@@ -1135,7 +1140,7 @@ class PageGrantService implements IPageGrantService {
     const userRelatedUserGroups =
       await UserGroupRelation.findAllGroupsForUser(user);
     const userRelatedExternalUserGroups =
-      await ExternalUserGroupRelation.findAllGroupsForUser(user);
+      await prisma.externalusergrouprelations.findAllGroupsForUser(user);
     return [
       ...userRelatedUserGroups.map((group) => {
         return { type: GroupType.userGroup, item: group };
@@ -1257,7 +1262,7 @@ class PageGrantService implements IPageGrantService {
   ): Promise<boolean> {
     const relatedGroupIds = [
       ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(operator)),
-      ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+      ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
         operator,
       )),
     ];
@@ -1328,7 +1333,7 @@ class PageGrantService implements IPageGrantService {
           grantedUserGroupIds,
         );
       const externalUserGroupUserIds =
-        await ExternalUserGroupRelation.findAllUserIdsForUserGroups(
+        await prisma.externalusergrouprelations.findAllUserIdsForUserGroups(
           grantedExternalUserGroupIds,
         );
       const userIds = [...userGroupUserIds, ...externalUserGroupUserIds];

@@ -24,10 +24,7 @@ vi.mock('../models/vault-instruction', () => ({
 }));
 
 vi.mock('~/server/models/user-group-relation', () => ({ default: {} }));
-vi.mock(
-  '~/features/external-user-group/server/models/external-user-group-relation',
-  () => ({ default: {} }),
-);
+vi.mock('~/utils/prisma', () => ({ prisma: {} }));
 
 type UpdatedPage = Parameters<VaultPageUpdateHandler>[0];
 

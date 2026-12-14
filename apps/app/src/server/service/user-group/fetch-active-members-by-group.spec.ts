@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { mock } from 'vitest-mock-extended';
 
 import type { ExternalUserGroupRow } from '~/features/external-user-group/server/models/external-user-group';
-import type { ExternalUserGroupRelationDocument } from '~/features/external-user-group/server/models/external-user-group-relation';
+import type { ExternalUserGroupRelationRow } from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { PopulatedGrantedGroup } from '~/interfaces/page-grant';
 import type { UserGroupDocument } from '~/server/models/user-group';
 import type { UserGroupRelationDocument } from '~/server/models/user-group-relation';
@@ -17,14 +17,9 @@ vi.mock('~/server/models/user-group-relation', () => ({
   },
 }));
 
-vi.mock(
-  '~/features/external-user-group/server/models/external-user-group-relation',
-  () => ({
-    default: {
-      find: vi.fn(),
-    },
-  }),
-);
+vi.mock('~/utils/prisma', () => ({
+  prisma: { externalusergrouprelations: { findMany: vi.fn() } },
+}));
 
 // We mock mongoose.model to intercept the User model lookup
 vi.mock('mongoose', async (importOriginal) => {
@@ -63,10 +58,14 @@ const makeExternalGroup = (
 
 /** Build a fake relation document */
 const makeRelation = (relatedGroupId: string, relatedUserId: string) =>
-  mock<UserGroupRelationDocument | ExternalUserGroupRelationDocument>({
+  mock<UserGroupRelationDocument>({
     relatedGroup: new mongoose.Types.ObjectId(relatedGroupId),
     relatedUser: new mongoose.Types.ObjectId(relatedUserId),
   });
+
+/** Build a fake external relation row */
+const makeExternalRelation = (relatedGroupId: string, relatedUserId: string) =>
+  mock<ExternalUserGroupRelationRow>({ relatedGroupId, relatedUserId });
 
 // ---- test suite ------------------------------------------------------------
 
@@ -83,10 +82,8 @@ describe('fetchActiveMembersByGroup', () => {
     const ugr = await import('~/server/models/user-group-relation');
     UserGroupRelation = ugr.default;
 
-    const eugr = await import(
-      '~/features/external-user-group/server/models/external-user-group-relation'
-    );
-    ExternalUserGroupRelation = eugr.default;
+    ExternalUserGroupRelation = (await import('~/utils/prisma')).prisma
+      .externalusergrouprelations;
 
     mongooseMock = (await import('mongoose')).default;
 
@@ -110,13 +107,9 @@ describe('fetchActiveMembersByGroup', () => {
       });
 
       // External relation: user2 belongs to externalGroup
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi
-            .fn()
-            .mockResolvedValue([makeRelation(externalGroupId, userId2)]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([
+        makeExternalRelation(externalGroupId, userId2),
+      ]);
 
       // User bulk find returns both users
       const fakeUser1 = {
@@ -172,13 +165,9 @@ describe('fetchActiveMembersByGroup', () => {
         }),
       });
 
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi
-            .fn()
-            .mockResolvedValue([makeRelation(externalGroupId, sharedUserId)]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([
+        makeExternalRelation(externalGroupId, sharedUserId),
+      ]);
 
       const fakeSharedUser = {
         _id: new mongoose.Types.ObjectId(sharedUserId),
@@ -227,11 +216,7 @@ describe('fetchActiveMembersByGroup', () => {
         }),
       });
 
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       // Only active user returned from User.find (status filter applied in query)
       const activeUser = {
@@ -268,11 +253,7 @@ describe('fetchActiveMembersByGroup', () => {
             .mockResolvedValue([makeRelation(internalGroupId, userId)]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       const mockUserFind = vi.fn().mockReturnValue({
         select: vi.fn().mockReturnValue({
@@ -305,11 +286,7 @@ describe('fetchActiveMembersByGroup', () => {
             .mockResolvedValue([makeRelation(internalGroupId, userId)]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       // Simulate DB returning lean docs (MongoDB always includes _id; the projected
       // fields are name+username, but _id is returned by default).
@@ -351,11 +328,7 @@ describe('fetchActiveMembersByGroup', () => {
             .mockResolvedValue([makeRelation(internalGroupId, userId)]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       const mockSelect = vi.fn().mockReturnValue({
         lean: vi.fn().mockReturnValue({
@@ -381,11 +354,7 @@ describe('fetchActiveMembersByGroup', () => {
           exec: vi.fn().mockResolvedValue([]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       mongooseMock.model.mockReturnValue({
         find: vi.fn().mockReturnValue({
@@ -411,11 +380,7 @@ describe('fetchActiveMembersByGroup', () => {
           exec: vi.fn().mockResolvedValue([]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       mongooseMock.model.mockReturnValue({
         find: vi.fn().mockReturnValue({
@@ -439,11 +404,7 @@ describe('fetchActiveMembersByGroup', () => {
           exec: vi.fn().mockResolvedValue([]),
         }),
       });
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       mongooseMock.model.mockReturnValue({
         find: vi.fn().mockReturnValue({
@@ -471,11 +432,7 @@ describe('fetchActiveMembersByGroup', () => {
       });
       UserGroupRelation.find = mockFindInternal;
 
-      ExternalUserGroupRelation.find.mockReturnValue({
-        select: vi.fn().mockReturnValue({
-          exec: vi.fn().mockResolvedValue([]),
-        }),
-      });
+      ExternalUserGroupRelation.findMany.mockResolvedValue([]);
 
       mongooseMock.model.mockReturnValue({
         find: vi.fn().mockReturnValue({

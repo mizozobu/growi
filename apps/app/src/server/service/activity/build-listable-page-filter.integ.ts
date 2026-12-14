@@ -4,7 +4,6 @@ import { mock } from 'vitest-mock-extended';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { Prisma } from '~/generated/prisma/client';
 import {
   ActivityLogActions,
@@ -188,16 +187,20 @@ describe('buildListablePageFilter', () => {
       relatedGroup: viewerGroupId,
       relatedUser: viewerId,
     });
-    await ExternalUserGroupRelation.create({
-      relatedGroup: viewerExternalGroupId,
-      relatedUser: viewerId,
+    await prisma.externalusergrouprelations.create({
+      data: {
+        relatedGroupId: String(viewerExternalGroupId),
+        relatedUserId: String(viewerId),
+      },
     });
   }, 60_000);
 
   afterAll(async () => {
     await pagesCollection().deleteMany({ _id: { $in: allPageIds } });
     await UserGroupRelation.deleteMany({ relatedUser: viewerId });
-    await ExternalUserGroupRelation.deleteMany({ relatedUser: viewerId });
+    await prisma.externalusergrouprelations.deleteMany({
+      where: { relatedUserId: String(viewerId) },
+    });
     await setListPolicy({
       hideRestrictedByOwner: false,
       hideRestrictedByGroup: false,

@@ -3,7 +3,6 @@ import mongoose, { type Model } from 'mongoose';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { IFormattedSearchResult } from '~/interfaces/search';
 import type Crowi from '~/server/crowi';
 import type { PageDocument, PageModel } from '~/server/models/page';
@@ -348,9 +347,11 @@ describe.skipIf(esUri == null)(
       });
       const externalGroupId = new mongoose.Types.ObjectId(externalGroup.id);
       createdExternalGroupIds.push(externalGroupId);
-      await ExternalUserGroupRelation.create({
-        relatedGroup: externalGroupId,
-        relatedUser: users.externalGroupMember._id,
+      await prisma.externalusergrouprelations.create({
+        data: {
+          relatedGroupId: externalGroup.id,
+          relatedUserId: users.externalGroupMember._id,
+        },
       });
       const userGroupGrant = [
         { item: userGroup._id, type: GroupType.userGroup },
@@ -526,8 +527,10 @@ describe.skipIf(esUri == null)(
         relatedGroup: { $in: createdUserGroupIds },
       });
       await UserGroup.deleteMany({ _id: { $in: createdUserGroupIds } });
-      await ExternalUserGroupRelation.deleteMany({
-        relatedGroup: { $in: createdExternalGroupIds },
+      await prisma.externalusergrouprelations.deleteMany({
+        where: {
+          relatedGroupId: { in: createdExternalGroupIds.map(String) },
+        },
       });
       await prisma.externalusergroups.deleteMany({
         where: { id: { in: createdExternalGroupIds.map(String) } },

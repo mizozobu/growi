@@ -28,7 +28,6 @@ import pathlib from 'path';
 import { Readable, Writable } from 'stream';
 import { pipeline } from 'stream/promises';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { SupportedAction, SupportedTargetModel } from '~/interfaces/activity';
 import { V5ConversionErrCode } from '~/interfaces/errors/v5-conversion-error';
 import type {
@@ -2998,7 +2997,7 @@ class PageService implements IPageService {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -3653,7 +3652,7 @@ class PageService implements IPageService {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -4208,7 +4207,7 @@ class PageService implements IPageService {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
