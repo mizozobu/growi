@@ -13,7 +13,6 @@ import { differenceInYears } from 'date-fns/differenceInYears';
 import mongoose from 'mongoose';
 import urljoin from 'url-join';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import loggerFactory from '~/utils/logger';
 import { prisma } from '~/utils/prisma';
 
@@ -358,7 +357,7 @@ export const getPageSchema = (crowi) => {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -428,7 +427,7 @@ export const getPageSchema = (crowi) => {
       user != null && userGroups == null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -615,7 +614,7 @@ export const getPageSchema = (crowi) => {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -644,7 +643,7 @@ export const getPageSchema = (crowi) => {
       user != null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]
@@ -711,7 +710,7 @@ export const getPageSchema = (crowi) => {
       user != null && userGroups == null
         ? [
             ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-            ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+            ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
               user,
             )),
           ]

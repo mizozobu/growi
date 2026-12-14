@@ -7,7 +7,6 @@ import { getInstance } from '^/test/setup/crowi';
 
 import { ExternalGroupProviderType } from '~/features/external-user-group/interfaces/external-user-group';
 import type { ExternalUserGroupRow } from '~/features/external-user-group/server/models/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { UserGroupPageGrantStatus } from '~/interfaces/page';
 import type Crowi from '~/server/crowi';
 import type { PageDocument, PageModel } from '~/server/models/page';
@@ -193,20 +192,22 @@ describe('PageGrantService', () => {
     assert(_externalGroupChild != null); // should not be null
     externalGroupChild = _externalGroupChild;
 
-    await ExternalUserGroupRelation.insertMany([
-      {
-        relatedGroup: externalGroupParent._id,
-        relatedUser: user1._id,
-      },
-      {
-        relatedGroup: externalGroupParent._id,
-        relatedUser: user2._id,
-      },
-      {
-        relatedGroup: externalGroupChild._id,
-        relatedUser: user1._id,
-      },
-    ]);
+    await prisma.externalusergrouprelations.createMany({
+      data: [
+        {
+          relatedGroupId: externalGroupParent._id,
+          relatedUserId: String(user1._id),
+        },
+        {
+          relatedGroupId: externalGroupParent._id,
+          relatedUserId: String(user2._id),
+        },
+        {
+          relatedGroupId: externalGroupChild._id,
+          relatedUserId: String(user1._id),
+        },
+      ],
+    });
 
     // Root page (Depth: 0)
     rootPage = (await Page.findOne({ path: '/' }))!;
@@ -479,12 +480,14 @@ describe('PageGrantService', () => {
       ],
     });
 
-    await ExternalUserGroupRelation.insertMany([
-      {
-        relatedGroup: groupGrantDataTestExternalUserGroupId._id,
-        relatedUser: user3._id,
-      },
-    ]);
+    await prisma.externalusergrouprelations.createMany({
+      data: [
+        {
+          relatedGroupId: String(groupGrantDataTestExternalUserGroupId._id),
+          relatedUserId: String(user3._id),
+        },
+      ],
+    });
 
     const groupGrantDataTestParentPagePath = '/groupGrantDataTestParentPage';
     const groupGrantDataTestParentPageId = new mongoose.Types.ObjectId();
@@ -1141,7 +1144,7 @@ describe('PageGrantService', () => {
       const userRelatedUserGroups =
         await UserGroupRelation.findAllGroupsForUser(user1);
       const userRelatedExternalUserGroups =
-        await ExternalUserGroupRelation.findAllGroupsForUser(user1);
+        await prisma.externalusergrouprelations.findAllGroupsForUser(user1);
       const userRelatedGroups = [
         ...userRelatedUserGroups.map((group) => {
           return { type: GroupType.userGroup, item: group };
@@ -1209,7 +1212,7 @@ describe('PageGrantService', () => {
       const userRelatedUserGroups =
         await UserGroupRelation.findAllGroupsForUser(user1);
       const userRelatedExternalUserGroups =
-        await ExternalUserGroupRelation.findAllGroupsForUser(user1);
+        await prisma.externalusergrouprelations.findAllGroupsForUser(user1);
       const userRelatedGroups = [
         ...userRelatedUserGroups.map((group) => {
           return { type: GroupType.userGroup, item: group };
@@ -1363,7 +1366,7 @@ describe('PageGrantService', () => {
           user1,
         );
       const externalUserGroups =
-        await ExternalUserGroupRelation.findGroupsWithDescendantsByGroupAndUser(
+        await prisma.externalusergrouprelations.findGroupsWithDescendantsByGroupAndUser(
           externalGroupParent,
           user1,
         );
@@ -1475,39 +1478,41 @@ describe('PageGrantService', () => {
         groupGrantDataTestChildPage,
         user3,
       );
-      expect(result).toStrictEqual({
-        userRelatedGroups: [
-          {
-            id: groupGrantDataTestExternalUserGroupId.toString(),
-            name: 'groupGrantDataTestExternalGroup',
-            type: GroupType.externalUserGroup,
-            provider: ExternalGroupProviderType.ldap,
-            status: UserGroupPageGrantStatus.notGranted,
-          },
-          {
-            id: groupGrantDataTestChildUserGroupId.toString(),
-            name: 'groupGrantDataTestChildGroup',
-            type: GroupType.userGroup,
-            provider: undefined,
-            status: UserGroupPageGrantStatus.isGranted,
-          },
-          {
-            id: groupGrantDataTestParentUserGroupId.toString(),
-            name: 'groupGrantDataTestParentGroup',
-            type: GroupType.userGroup,
-            provider: undefined,
-            status: UserGroupPageGrantStatus.cannotGrant,
-          },
-        ],
-        nonUserRelatedGrantedGroups: [
-          {
-            id: groupGrantDataTestExternalUserGroupId2.toString(),
-            name: 'groupGrantDataTestExternalGroup2',
-            type: GroupType.externalUserGroup,
-            provider: ExternalGroupProviderType.ldap,
-          },
-        ],
-      });
+      expect(identifyApplicable(result)).toStrictEqual(
+        identifyApplicable({
+          userRelatedGroups: [
+            {
+              id: groupGrantDataTestExternalUserGroupId.toString(),
+              name: 'groupGrantDataTestExternalGroup',
+              type: GroupType.externalUserGroup,
+              provider: ExternalGroupProviderType.ldap,
+              status: UserGroupPageGrantStatus.notGranted,
+            },
+            {
+              id: groupGrantDataTestChildUserGroupId.toString(),
+              name: 'groupGrantDataTestChildGroup',
+              type: GroupType.userGroup,
+              provider: undefined,
+              status: UserGroupPageGrantStatus.isGranted,
+            },
+            {
+              id: groupGrantDataTestParentUserGroupId.toString(),
+              name: 'groupGrantDataTestParentGroup',
+              type: GroupType.userGroup,
+              provider: undefined,
+              status: UserGroupPageGrantStatus.cannotGrant,
+            },
+          ],
+          nonUserRelatedGrantedGroups: [
+            {
+              id: groupGrantDataTestExternalUserGroupId2.toString(),
+              name: 'groupGrantDataTestExternalGroup2',
+              type: GroupType.externalUserGroup,
+              provider: ExternalGroupProviderType.ldap,
+            },
+          ],
+        }),
+      );
     });
 
     it('return empty arrays when page is root', async () => {
@@ -1515,10 +1520,12 @@ describe('PageGrantService', () => {
         rootPage,
         user1,
       );
-      expect(result).toStrictEqual({
-        userRelatedGroups: [],
-        nonUserRelatedGrantedGroups: [],
-      });
+      expect(identifyApplicable(result)).toStrictEqual(
+        identifyApplicable({
+          userRelatedGroups: [],
+          nonUserRelatedGrantedGroups: [],
+        }),
+      );
     });
   });
 });

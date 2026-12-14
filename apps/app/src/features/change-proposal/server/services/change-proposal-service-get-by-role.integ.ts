@@ -6,7 +6,6 @@ import mongoose from 'mongoose';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type Crowi from '~/server/crowi';
 import type { PageDocument, PageModel } from '~/server/models/page';
 import { UserStatus } from '~/server/models/user/conts';
@@ -40,6 +39,8 @@ const GROUP_NAME = 'cpGetByRoleGroup';
 const NOT_FOUND = { ok: false, error: { code: 'not-found' } };
 
 describe('ChangeProposalService reads by viewer role', () => {
+  let originalExternalMembershipRead: typeof prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser;
+
   let crowi: Crowi;
   let service: ChangeProposalService;
   let groupMember: HydratedDocument<IUserHasId>;
@@ -151,6 +152,8 @@ describe('ChangeProposalService reads by viewer role', () => {
   });
 
   beforeAll(async () => {
+    originalExternalMembershipRead =
+      prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser;
     crowi = await getInstance();
     await kit.setUp();
     service = createChangeProposalService(crowi, {
@@ -177,6 +180,9 @@ describe('ChangeProposalService reads by viewer role', () => {
   afterEach(async () => {
     await kit.waitForPageOperationsToFinish();
     vi.restoreAllMocks();
+    // restoring a spy on a Prisma extension method removes the method instead of putting it back
+    prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser =
+      originalExternalMembershipRead;
   });
 
   afterAll(async () => {
@@ -408,7 +414,12 @@ describe('ChangeProposalService reads by viewer role', () => {
   describe('group membership', () => {
     const spyMembershipReads = () => [
       vi.spyOn(UserGroupRelation, 'findAllUserGroupIdsRelatedToUser'),
-      vi.spyOn(ExternalUserGroupRelation, 'findAllUserGroupIdsRelatedToUser'),
+      vi
+        .spyOn(
+          prisma.externalusergrouprelations,
+          'findAllUserGroupIdsRelatedToUser',
+        )
+        .mockResolvedValue([]),
     ];
 
     it.each([

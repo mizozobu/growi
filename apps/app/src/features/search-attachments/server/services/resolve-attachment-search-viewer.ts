@@ -1,7 +1,7 @@
 import type { IUserHasId } from '@growi/core';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import UserGroupRelation from '~/server/models/user-group-relation';
+import { prisma } from '~/utils/prisma';
 
 import type { AttachmentSearchViewer } from './search-accessible-pages';
 
@@ -18,7 +18,7 @@ export const resolveAttachmentSearchViewer = async (
   }
   const [internal, external] = await Promise.all([
     UserGroupRelation.findAllUserGroupIdsRelatedToUser(user),
-    ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(user),
+    prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(user),
   ]);
   return { user, userGroups: [...internal, ...external] };
 };

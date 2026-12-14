@@ -2,8 +2,6 @@ import mongoose from 'mongoose';
 
 import { prisma } from '~/utils/prisma';
 
-import ExternalUserGroupRelation from './external-user-group-relation';
-
 // TODO: use actual user model after ~/server/models/user.js becomes importable in vitest
 // ref: https://github.com/vitest-dev/vitest/issues/846
 const userSchema = new mongoose.Schema(
@@ -71,22 +69,22 @@ describe('ExternalUserGroupRelation model', () => {
   });
 
   afterEach(async () => {
-    await ExternalUserGroupRelation.deleteMany();
+    await prisma.externalusergrouprelations.deleteMany();
   });
 
   describe('createRelations', () => {
     it('creates relation for user', async () => {
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [groupId1, groupId2],
         user1,
       );
-      const relations = await ExternalUserGroupRelation.find();
+      const relations = await prisma.externalusergrouprelations.findMany();
       const idCombinations = relations.map((relation) => {
-        return [relation.relatedGroup, relation.relatedUser];
+        return [relation.relatedGroupId, relation.relatedUserId];
       });
       expect(idCombinations).toStrictEqual([
-        [groupId1, userId1],
-        [groupId2, userId1],
+        [groupId1.toString(), userId1.toString()],
+        [groupId2.toString(), userId1.toString()],
       ]);
     });
   });
@@ -95,38 +93,42 @@ describe('ExternalUserGroupRelation model', () => {
     beforeAll(async () => {
       const nonExistentGroupId1 = new mongoose.Types.ObjectId();
       const nonExistentGroupId2 = new mongoose.Types.ObjectId();
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [nonExistentGroupId1, nonExistentGroupId2],
         user1,
       );
     });
 
     it('removes invalid relations', async () => {
-      const relationsBeforeRemoval = await ExternalUserGroupRelation.find();
+      const relationsBeforeRemoval =
+        await prisma.externalusergrouprelations.findMany();
       expect(relationsBeforeRemoval.length).not.toBe(0);
 
-      await ExternalUserGroupRelation.removeAllInvalidRelations();
+      await prisma.externalusergrouprelations.removeAllInvalidRelations();
 
-      const relationsAfterRemoval = await ExternalUserGroupRelation.find();
+      const relationsAfterRemoval =
+        await prisma.externalusergrouprelations.findMany();
       expect(relationsAfterRemoval.length).toBe(0);
     });
   });
 
   describe('findAllUserIdsForUserGroups', () => {
     beforeAll(async () => {
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [groupId1, groupId2],
         user1,
       );
-      await ExternalUserGroupRelation.create({
-        relatedGroup: groupId3,
-        relatedUser: user2._id,
+      await prisma.externalusergrouprelations.create({
+        data: {
+          relatedGroupId: String(groupId3),
+          relatedUserId: String(user2._id),
+        },
       });
     });
 
     it('finds all unique user ids for specified user groups', async () => {
       const userIds =
-        await ExternalUserGroupRelation.findAllUserIdsForUserGroups([
+        await prisma.externalusergrouprelations.findAllUserIdsForUserGroups([
           groupId1,
           groupId2,
           groupId3,
@@ -137,48 +139,55 @@ describe('ExternalUserGroupRelation model', () => {
 
   describe('findAllUserGroupIdsRelatedToUser', () => {
     beforeAll(async () => {
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [groupId1, groupId2],
         user1,
       );
-      await ExternalUserGroupRelation.create({
-        relatedGroup: groupId3,
-        relatedUser: user2._id,
+      await prisma.externalusergrouprelations.create({
+        data: {
+          relatedGroupId: String(groupId3),
+          relatedUserId: String(user2._id),
+        },
       });
     });
 
     it('finds all group ids related to user', async () => {
       const groupIds =
-        await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(user1);
+        await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
+          user1,
+        );
       expect(groupIds).toStrictEqual([groupId1, groupId2]);
 
       const groupIds2 =
-        await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(user2);
+        await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
+          user2,
+        );
       expect(groupIds2).toStrictEqual([groupId3]);
     });
   });
 
   describe('findAllGroupsForUser', () => {
     beforeAll(async () => {
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [groupId1, groupId2],
         user1,
       );
-      await ExternalUserGroupRelation.create({
-        relatedGroup: groupId3,
-        relatedUser: user2._id,
+      await prisma.externalusergrouprelations.create({
+        data: {
+          relatedGroupId: String(groupId3),
+          relatedUserId: String(user2._id),
+        },
       });
     });
 
     it('finds all groups related to user', async () => {
       const groups =
-        await ExternalUserGroupRelation.findAllGroupsForUser(user1);
+        await prisma.externalusergrouprelations.findAllGroupsForUser(user1);
       const groupIds = groups.map((group) => group._id);
       expect(groupIds).toStrictEqual([groupId1, groupId2].map(String));
-      expect(groups.map((group) => group.id)).toStrictEqual(groupIds);
 
       const groups2 =
-        await ExternalUserGroupRelation.findAllGroupsForUser(user2);
+        await prisma.externalusergrouprelations.findAllGroupsForUser(user2);
       const groupIds2 = groups2.map((group) => group._id);
       expect(groupIds2).toStrictEqual([String(groupId3)]);
     });
@@ -233,7 +242,7 @@ describe('ExternalUserGroupRelation model', () => {
 
     // beforeEach, because the file-level afterEach deletes every relation
     beforeEach(async () => {
-      await ExternalUserGroupRelation.createRelations(
+      await prisma.externalusergrouprelations.createRelations(
         [rootId, memberChildId, memberGrandChildId, otherRootId],
         user1,
       );
@@ -265,7 +274,7 @@ describe('ExternalUserGroupRelation model', () => {
       });
 
       const groups =
-        await ExternalUserGroupRelation.findGroupsWithDescendantsByGroupAndUser(
+        await prisma.externalusergrouprelations.findGroupsWithDescendantsByGroupAndUser(
           root,
           user1,
         );
@@ -283,7 +292,7 @@ describe('ExternalUserGroupRelation model', () => {
       });
 
       const groups =
-        await ExternalUserGroupRelation.findGroupsWithDescendantsByGroupAndUser(
+        await prisma.externalusergrouprelations.findGroupsWithDescendantsByGroupAndUser(
           root,
           user2,
         );

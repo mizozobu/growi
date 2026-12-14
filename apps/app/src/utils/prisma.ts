@@ -4,6 +4,7 @@ import { extension as ChangeProposalExtension } from '~/features/change-proposal
 import { extension as CommentExtension } from '~/features/comment/server';
 import { CommentReactionExtension } from '~/features/comment-reaction/server/models';
 import { extension as ExternalUserGroupExtension } from '~/features/external-user-group/server/models/external-user-group';
+import { extension as ExternalUserGroupRelationExtension } from '~/features/external-user-group/server/models/external-user-group-relation';
 import { extension as MastraRefreshedModelCatalogExtension } from '~/features/mastra/server/models/refreshed-model-catalog';
 import { extension as PageBulkExportJobExtension } from '~/features/page-bulk-export/server/models/page-bulk-export-job';
 import { extension as PageBulkExportPageSnapshotExtension } from '~/features/page-bulk-export/server/models/page-bulk-export-page-snapshot';
@@ -223,6 +224,7 @@ export const createPrisma = (datasourceUrl?: string) =>
     .$extends(CommentReactionExtension)
     .$extends(ExternalAccountExtension)
     .$extends(ExternalUserGroupExtension)
+    .$extends(ExternalUserGroupRelationExtension)
     .$extends(InAppNotificationExtension)
     .$extends(InAppNotificationSettingsExtension)
     .$extends(MastraRefreshedModelCatalogExtension)

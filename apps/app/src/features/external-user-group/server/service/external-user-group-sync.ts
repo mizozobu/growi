@@ -18,7 +18,6 @@ import type {
   ExternalUserGroupTreeNode,
   ExternalUserInfo,
 } from '../../interfaces/external-user-group';
-import ExternalUserGroupRelation from '../models/external-user-group-relation';
 
 const logger = loggerFactory('growi:service:external-user-group-sync-service');
 
@@ -159,13 +158,20 @@ abstract class ExternalUserGroupSyncService implements S2sMessageHandlable {
       });
 
       if (!preserveDeletedLdapGroups) {
-        await prisma.externalusergroups.deleteMany({
-          where: {
-            id: { notIn: existingExternalUserGroupIds },
-            provider: this.groupProviderType,
-          },
+        const where = {
+          id: { notIn: existingExternalUserGroupIds },
+          provider: this.groupProviderType,
+        };
+        const groupsToDelete = await prisma.externalusergroups.findMany({
+          where,
+          select: { id: true },
         });
-        await ExternalUserGroupRelation.removeAllInvalidRelations();
+        // first: a group that is still referenced cannot be deleted
+        await prisma.externalusergrouprelations.removeAllByUserGroups(
+          groupsToDelete,
+        );
+        await prisma.externalusergroups.deleteMany({ where });
+        await prisma.externalusergrouprelations.removeAllInvalidRelations();
       }
       socket?.emit(
         SocketEventName.externalUserGroup[this.groupProviderType]
@@ -220,19 +226,22 @@ abstract class ExternalUserGroupSyncService implements S2sMessageHandlable {
           const userGroupIds = userGroups.map((g) => g._id);
 
           // remove existing relations from list to create
-          const existingRelations = await ExternalUserGroupRelation.find({
-            relatedGroup: { $in: userGroupIds },
-            relatedUser: user.id,
-          });
-          const existingGroupIds = existingRelations.map((r) =>
-            r.relatedGroup.toString(),
+          const existingRelations =
+            await prisma.externalusergrouprelations.findMany({
+              where: {
+                relatedGroupId: { in: userGroupIds },
+                relatedUserId: user.id,
+              },
+            });
+          const existingGroupIds = existingRelations.map(
+            (r) => r.relatedGroupId,
           );
           const groupIdsToCreateRelation = excludeTestIdsFromTargetIds(
             userGroupIds,
             existingGroupIds,
           );
 
-          await ExternalUserGroupRelation.createRelations(
+          await prisma.externalusergrouprelations.createRelations(
             groupIdsToCreateRelation,
             user,
           );

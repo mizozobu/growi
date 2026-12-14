@@ -11,7 +11,6 @@ import { body } from 'express-validator';
 // Page is not migrated to Prisma yet; its viewer/grant filter is a mongoose static.
 import mongoose from 'mongoose';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { BookmarkFolderItems } from '~/interfaces/bookmark-info';
 import type { CrowiRequest } from '~/interfaces/crowi-request';
 import type Crowi from '~/server/crowi';
@@ -308,7 +307,7 @@ export const setup = (crowi: Crowi): Router => {
               ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(
                 req.user,
               )),
-              ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+              ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
                 req.user,
               )),
             ]

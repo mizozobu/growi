@@ -8,7 +8,6 @@ import mongoose, { type HydratedDocument, Types } from 'mongoose';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { SupportedTargetModel } from '~/interfaces/activity';
 import type { PageDocument, PageModel } from '~/server/models/page';
 import Subscription from '~/server/models/subscription';
@@ -92,10 +91,10 @@ describe('delete-subscriptions-to-unviewable-pages', () => {
       },
     });
     externalGroupId = new Types.ObjectId(externalGroup.id);
-    await ExternalUserGroupRelation.create({
-      relatedGroup: externalGroupId,
-      relatedUser: externalMember._id,
-    });
+    await prisma.externalusergrouprelations.create({ data: {
+      relatedGroupId: String(externalGroupId),
+      relatedUserId: externalMember._id,
+    } });
   });
 
   afterEach(async () => {
@@ -108,9 +107,9 @@ describe('delete-subscriptions-to-unviewable-pages', () => {
   afterAll(async () => {
     await UserGroupRelation.deleteMany({ relatedGroup: userGroupId });
     await UserGroup.deleteOne({ _id: userGroupId });
-    await ExternalUserGroupRelation.deleteMany({
-      relatedGroup: externalGroupId,
-    });
+    await prisma.externalusergrouprelations.deleteMany({ where: {
+      relatedGroupId: String(externalGroupId),
+    } });
     await prisma.externalusergroups.delete({
       where: { id: externalGroupId.toString() },
     });

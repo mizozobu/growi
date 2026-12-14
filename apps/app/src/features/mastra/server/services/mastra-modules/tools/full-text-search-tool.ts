@@ -2,10 +2,10 @@ import type { RequestContext } from '@mastra/core/request-context';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { SORT_AXIS, SORT_ORDER } from '~/interfaces/search';
 import UserGroupRelation from '~/server/models/user-group-relation';
 import loggerFactory from '~/utils/logger';
+import { prisma } from '~/utils/prisma';
 
 import type { MastraRequestContextShape } from '../types/request-context';
 
@@ -138,7 +138,7 @@ export const fullTextSearchTool = createTool({
       // members otherwise.
       const userGroups = [
         ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(user)),
-        ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+        ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
           user,
         )),
       ];

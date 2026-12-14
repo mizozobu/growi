@@ -11,7 +11,6 @@ import { body, query } from 'express-validator';
 // the local `validator` middleware map below).
 import isEmail from 'validator/lib/isEmail.js';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { SupportedAction } from '~/interfaces/activity';
 import { accessTokenParser } from '~/server/middlewares/access-token-parser';
 import adminRequiredFactory from '~/server/middlewares/admin-required';
@@ -1029,7 +1028,9 @@ export const setup = (crowi) => {
         const homepagePath = userHomepagePath(user);
 
         await UserGroupRelation.remove({ relatedUser: user });
-        await ExternalUserGroupRelation.remove({ relatedUser: user });
+        await prisma.externalusergrouprelations.deleteMany({
+          where: { relatedUserId: user._id.toString() },
+        });
         await user.statusDelete();
         await prisma.externalaccounts.deleteMany({
           where: {

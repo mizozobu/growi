@@ -11,7 +11,6 @@ import mongoose, { type HydratedDocument, type Model } from 'mongoose';
 import { getInstance } from '^/test/setup/crowi';
 
 import { ExternalGroupProviderType } from '~/features/external-user-group/interfaces/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { PageActionType } from '~/interfaces/page-operation';
 import type Crowi from '~/server/crowi';
 import type { PageDocument, PageModel } from '~/server/models/page';
@@ -254,32 +253,34 @@ describe('Page', () => {
     });
 
     // ExternalUserGroupRelations
-    await ExternalUserGroupRelation.insertMany([
-      {
-        relatedGroup: upodExternalUserGroupIdAB,
-        relatedUser: upodUserA._id,
-      },
-      {
-        relatedGroup: upodExternalUserGroupIdAB,
-        relatedUser: upodUserB._id,
-      },
-      {
-        relatedGroup: upodExternalUserGroupIdA,
-        relatedUser: upodUserA._id,
-      },
-      {
-        relatedGroup: upodExternalUserGroupIdAIsolated,
-        relatedUser: upodUserA._id,
-      },
-      {
-        relatedGroup: upodExternalUserGroupIdB,
-        relatedUser: upodUserB._id,
-      },
-      {
-        relatedGroup: upodExternalUserGroupIdC,
-        relatedUser: upodUserC._id,
-      },
-    ]);
+    await prisma.externalusergrouprelations.createMany({
+      data: [
+        {
+          relatedGroupId: String(upodExternalUserGroupIdAB),
+          relatedUserId: String(upodUserA._id),
+        },
+        {
+          relatedGroupId: String(upodExternalUserGroupIdAB),
+          relatedUserId: String(upodUserB._id),
+        },
+        {
+          relatedGroupId: String(upodExternalUserGroupIdA),
+          relatedUserId: String(upodUserA._id),
+        },
+        {
+          relatedGroupId: String(upodExternalUserGroupIdAIsolated),
+          relatedUserId: String(upodUserA._id),
+        },
+        {
+          relatedGroupId: String(upodExternalUserGroupIdB),
+          relatedUserId: String(upodUserB._id),
+        },
+        {
+          relatedGroupId: String(upodExternalUserGroupIdC),
+          relatedUserId: String(upodUserC._id),
+        },
+      ],
+    });
 
     // Pages
     await Page.insertMany([
@@ -727,48 +728,50 @@ describe('Page', () => {
       ],
     });
 
-    await ExternalUserGroupRelation.insertMany([
-      {
-        relatedGroup: externalUserGroupIdPModelIsolate,
-        relatedUser: pModelUserId1,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelIsolate,
-        relatedUser: pModelUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelA,
-        relatedUser: pModelUserId1,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelA,
-        relatedUser: pModelUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelA,
-        relatedUser: pModelUserId3,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelB,
-        relatedUser: pModelUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelB,
-        relatedUser: pModelUserId3,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalUserGroupIdPModelC,
-        relatedUser: pModelUserId3,
-        createdAt: new Date(),
-      },
-    ]);
+    await prisma.externalusergrouprelations.createMany({
+      data: [
+        {
+          relatedGroupId: String(externalUserGroupIdPModelIsolate),
+          relatedUserId: String(pModelUserId1),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelIsolate),
+          relatedUserId: String(pModelUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelA),
+          relatedUserId: String(pModelUserId1),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelA),
+          relatedUserId: String(pModelUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelA),
+          relatedUserId: String(pModelUserId3),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelB),
+          relatedUserId: String(pModelUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelB),
+          relatedUserId: String(pModelUserId3),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalUserGroupIdPModelC),
+          relatedUserId: String(pModelUserId3),
+          createdAt: new Date(),
+        },
+      ],
+    });
 
     /**
      * update

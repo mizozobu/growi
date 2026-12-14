@@ -5,7 +5,6 @@ import mongoose from 'mongoose';
 
 import { getInstance } from '^/test/setup/crowi';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { PageDocument, PageModel } from '~/server/models/page';
 import { UserStatus } from '~/server/models/user/conts';
 import UserGroup from '~/server/models/user-group';
@@ -77,17 +76,21 @@ describe('loadViewerIdentity', () => {
       relatedGroup: groupId,
       relatedUser: member._id,
     });
-    await ExternalUserGroupRelation.create({
-      relatedGroup: externalGroupId,
-      relatedUser: member._id,
+    await prisma.externalusergrouprelations.create({
+      data: {
+        relatedGroupId: externalGroupId,
+        relatedUserId: member._id,
+      },
     });
   });
 
   afterAll(async () => {
     await Page.deleteMany({ path: new RegExp(`^${PREFIX}/`) });
     await UserGroupRelation.deleteMany({ relatedGroup: groupId });
-    await ExternalUserGroupRelation.deleteMany({
-      relatedGroup: externalGroupId,
+    await prisma.externalusergrouprelations.deleteMany({
+      where: {
+        relatedGroupId: externalGroupId,
+      },
     });
     await UserGroup.deleteMany({ _id: groupId });
     await prisma.externalusergroups.deleteMany({

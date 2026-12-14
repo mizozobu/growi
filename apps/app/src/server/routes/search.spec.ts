@@ -36,12 +36,13 @@ vi.mock(
 vi.mock('../models/user-group-relation', () => ({
   default: { findAllUserGroupIdsRelatedToUser: async () => ['group-1'] },
 }));
-vi.mock(
-  '~/features/external-user-group/server/models/external-user-group-relation',
-  () => ({
-    default: { findAllUserGroupIdsRelatedToUser: async () => [] },
-  }),
-);
+vi.mock('~/utils/prisma', () => ({
+  prisma: {
+    externalusergrouprelations: {
+      findAllUserGroupIdsRelatedToUser: async () => [],
+    },
+  },
+}));
 
 const loggedInUser = {
   _id: 'user-id-1',

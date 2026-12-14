@@ -11,7 +11,6 @@ import mongoose from 'mongoose';
 import { getInstance } from '^/test/setup/crowi';
 
 import { ExternalGroupProviderType } from '~/features/external-user-group/interfaces/external-user-group';
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { SupportedAction, SupportedTargetModel } from '~/interfaces/activity';
 import { PageActionType } from '~/interfaces/page-operation';
 import type Crowi from '~/server/crowi';
@@ -322,48 +321,50 @@ describe('PageService page operations with non-public pages', () => {
       ],
     });
 
-    await ExternalUserGroupRelation.insertMany([
-      {
-        relatedGroup: externalGroupIdIsolate,
-        relatedUser: npUserId1,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdIsolate,
-        relatedUser: npUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdA,
-        relatedUser: npUserId1,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdA,
-        relatedUser: npUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdA,
-        relatedUser: npUserId3,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdB,
-        relatedUser: npUserId2,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdB,
-        relatedUser: npUserId3,
-        createdAt: new Date(),
-      },
-      {
-        relatedGroup: externalGroupIdC,
-        relatedUser: npUserId3,
-        createdAt: new Date(),
-      },
-    ]);
+    await prisma.externalusergrouprelations.createMany({
+      data: [
+        {
+          relatedGroupId: String(externalGroupIdIsolate),
+          relatedUserId: String(npUserId1),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdIsolate),
+          relatedUserId: String(npUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdA),
+          relatedUserId: String(npUserId1),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdA),
+          relatedUserId: String(npUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdA),
+          relatedUserId: String(npUserId3),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdB),
+          relatedUserId: String(npUserId2),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdB),
+          relatedUserId: String(npUserId3),
+          createdAt: new Date(),
+        },
+        {
+          relatedGroupId: String(externalGroupIdC),
+          relatedUserId: String(npUserId3),
+          createdAt: new Date(),
+        },
+      ],
+    });
 
     generalXssFilterProcessSpy = vi.spyOn(generalXssFilter, 'process');
 

@@ -404,14 +404,17 @@ model externalaccounts {
 }
 
 model externalusergrouprelations {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  v            Int      @default(0) @map("__v")
-  createdAt    DateTime @default(now())
-  relatedGroup String   @db.ObjectId
-  relatedUser  String   @db.ObjectId
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  v              Int      @default(0) @map("__v")
+  createdAt      DateTime @default(now())
+  relatedGroupId String   @map("relatedGroup") @db.ObjectId
+  relatedUserId  String   @map("relatedUser") @db.ObjectId
+
+  relatedGroup externalusergroups @relation(fields: [relatedGroupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  relatedUser  users              @relation(fields: [relatedUserId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   // The migration 20261207110000-add-related-user-index-to-user-group-relations creates this.
-  @@index([relatedUser], map: "relatedUser_1")
+  @@index([relatedUserId], map: "relatedUser_1")
 }
 
 model externalusergroups {
@@ -424,6 +427,8 @@ model externalusergroups {
   parentId    String?  @map("parent") @db.ObjectId
   provider    String
   updatedAt   DateTime @updatedAt
+
+  externalusergrouprelations externalusergrouprelations[]
 
   @@unique([name, provider], map: "name_1_provider_1")
   @@index([parentId], map: "parent_1")
@@ -900,6 +905,8 @@ model users {
   pagebulkexportjobs     pagebulkexportjobs[]
   auditlogbulkexportjobs auditlogbulkexportjobs[]
   inappnotifications     inappnotifications[]
+
+  externalusergrouprelations externalusergrouprelations[]
 
   @@index([name], map: "name_1")
   @@index([status], map: "status_1")

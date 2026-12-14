@@ -28,7 +28,6 @@ import type {
   IExternalUserGroup,
 } from '../../interfaces/external-user-group';
 import { ExternalGroupProviderType } from '../../interfaces/external-user-group';
-import ExternalUserGroupRelation from '../models/external-user-group-relation';
 import ExternalUserGroupSyncService from './external-user-group-sync';
 
 // dummy class to implement generateExternalUserGroupTrees which returns test data
@@ -164,63 +163,50 @@ const checkSync = async (autoGenerateUserOnGroupSync = true) => {
     parentId: null,
   });
 
-  const grandParentGroupRelations = await ExternalUserGroupRelation.find({
-    relatedGroup: grandParentGroup!._id,
-  });
-  const parentGroupRelations = await ExternalUserGroupRelation.find({
-    relatedGroup: parentGroup!._id,
-  });
-  const childGroupRelations = await ExternalUserGroupRelation.find({
-    relatedGroup: childGroup!._id,
-  });
-  const previouslySyncedGroupRelations = await ExternalUserGroupRelation.find({
-    relatedGroup: previouslySyncedGroup!._id,
-  });
+  const grandParentGroupRelations =
+    await prisma.externalusergrouprelations.findByGroupsWithRelatedUser([
+      grandParentGroup!._id,
+    ]);
+  const parentGroupRelations =
+    await prisma.externalusergrouprelations.findByGroupsWithRelatedUser([
+      parentGroup!._id,
+    ]);
+  const childGroupRelations =
+    await prisma.externalusergrouprelations.findByGroupsWithRelatedUser([
+      childGroup!._id,
+    ]);
+  const previouslySyncedGroupRelations =
+    await prisma.externalusergrouprelations.findByGroupsWithRelatedUser([
+      previouslySyncedGroup!._id,
+    ]);
 
   if (autoGenerateUserOnGroupSync) {
     expect(grandParentGroupRelations.length).toBe(3);
-    const populatedGrandParentGroupRelations = await Promise.all(
-      grandParentGroupRelations.map((relation) => {
-        return relation.populate<{ relatedUser: IUserHasId }>('relatedUser');
-      }),
-    );
-    expect(populatedGrandParentGroupRelations[0].relatedUser.username).toBe(
+    expect(grandParentGroupRelations[0].relatedUser?.username).toBe(
       'grandParentGroupUser',
     );
-    expect(populatedGrandParentGroupRelations[1].relatedUser.username).toBe(
+    expect(grandParentGroupRelations[1].relatedUser?.username).toBe(
       'parentGroupUser',
     );
-    expect(populatedGrandParentGroupRelations[2].relatedUser.username).toBe(
+    expect(grandParentGroupRelations[2].relatedUser?.username).toBe(
       'childGroupUser',
     );
 
     expect(parentGroupRelations.length).toBe(2);
-    const populatedParentGroupRelations = await Promise.all(
-      parentGroupRelations.map((relation) => {
-        return relation.populate<{ relatedUser: IUserHasId }>('relatedUser');
-      }),
-    );
-    expect(populatedParentGroupRelations[0].relatedUser.username).toBe(
+    expect(parentGroupRelations[0].relatedUser?.username).toBe(
       'parentGroupUser',
     );
-    expect(populatedParentGroupRelations[1].relatedUser.username).toBe(
+    expect(parentGroupRelations[1].relatedUser?.username).toBe(
       'childGroupUser',
     );
 
     expect(childGroupRelations.length).toBe(1);
-    const childGroupUser = (
-      await childGroupRelations[0].populate<{ relatedUser: IUserHasId }>(
-        'relatedUser',
-      )
-    )?.relatedUser;
+    const childGroupUser = childGroupRelations[0].relatedUser;
     expect(childGroupUser?.username).toBe('childGroupUser');
 
     expect(previouslySyncedGroupRelations.length).toBe(1);
-    const previouslySyncedGroupUser = (
-      await previouslySyncedGroupRelations[0].populate<{
-        relatedUser: IUserHasId;
-      }>('relatedUser')
-    )?.relatedUser;
+    const previouslySyncedGroupUser =
+      previouslySyncedGroupRelations[0].relatedUser;
     expect(previouslySyncedGroupUser?.username).toBe(
       'previouslySyncedGroupUser',
     );
@@ -344,8 +330,8 @@ describe('ExternalUserGroupSyncService.syncExternalUserGroups', () => {
       ).toBe(0);
     }, 5000);
 
+    await prisma.externalusergrouprelations.deleteMany();
     await prisma.externalusergroups.deleteMany();
-    await ExternalUserGroupRelation.deleteMany();
     await mongoose.model('User').deleteMany({
       username: {
         $in: [
@@ -445,9 +431,11 @@ describe('ExternalUserGroupSyncService.syncExternalUserGroups', () => {
       await mongoose
         .model('User')
         .create({ _id: userId, username: 'nonExistentGroupUser' });
-      await ExternalUserGroupRelation.create({
-        relatedUser: userId,
-        relatedGroup: groupId,
+      await prisma.externalusergrouprelations.create({
+        data: {
+          relatedUserId: String(userId),
+          relatedGroupId: String(groupId),
+        },
       });
     });
 
@@ -455,7 +443,7 @@ describe('ExternalUserGroupSyncService.syncExternalUserGroups', () => {
       await testService.syncExternalUserGroups();
       await checkSync();
       expect(await prisma.externalusergroups.count()).toBe(4);
-      expect(await ExternalUserGroupRelation.countDocuments()).toBe(7);
+      expect(await prisma.externalusergrouprelations.count()).toBe(7);
     });
 
     it('deletes a stale group together with its stale children', async () => {

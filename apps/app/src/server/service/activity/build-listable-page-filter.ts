@@ -1,7 +1,6 @@
 import type { IUserHasId } from '@growi/core/dist/interfaces';
 import { Types } from 'mongoose';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import { generateGrantCondition } from '~/server/models/page';
 import UserGroupRelation from '~/server/models/user-group-relation';
 import { configManager } from '~/server/service/config-manager';
@@ -9,6 +8,7 @@ import {
   type RawPageFilter,
   toRawFilter,
 } from '~/server/util/prisma-raw-normalize';
+import { prisma } from '~/utils/prisma';
 
 const STATUS_PUBLISHED = 'published';
 
@@ -48,7 +48,7 @@ export const buildListablePageFilter = async (
 
   const viewerGroupIds = [
     ...(await UserGroupRelation.findAllUserGroupIdsRelatedToUser(viewer)),
-    ...(await ExternalUserGroupRelation.findAllUserGroupIdsRelatedToUser(
+    ...(await prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser(
       viewer,
     )),
   ];

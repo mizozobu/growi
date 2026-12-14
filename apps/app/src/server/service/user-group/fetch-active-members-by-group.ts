@@ -1,7 +1,6 @@
 import { GroupType } from '@growi/core';
 import mongoose, { type Types } from 'mongoose';
 
-import ExternalUserGroupRelation from '~/features/external-user-group/server/models/external-user-group-relation';
 import type { PopulatedGrantedGroup } from '~/interfaces/page-grant';
 import type {
   IUserGroupMember,
@@ -9,6 +8,7 @@ import type {
 } from '~/interfaces/user-group-member';
 import { UserStatus } from '~/server/models/user/conts';
 import UserGroupRelation from '~/server/models/user-group-relation';
+import { prisma } from '~/utils/prisma';
 
 /**
  * Constraints:
@@ -44,16 +44,22 @@ export const fetchActiveMembersByGroup = async (
           .exec()
       : Promise.resolve([]),
     externalGroupIds.length > 0
-      ? ExternalUserGroupRelation.find({
-          relatedGroup: { $in: externalGroupIds },
+      ? prisma.externalusergrouprelations.findMany({
+          where: { relatedGroupId: { in: externalGroupIds } },
+          select: { relatedGroupId: true, relatedUserId: true },
         })
-          .select('relatedGroup relatedUser')
-          .exec()
       : Promise.resolve([]),
   ]);
 
   const userIdToGroupIds: Record<string, string[]> = {};
-  for (const rel of [...internalRelations, ...externalRelations]) {
+  const relations = [
+    ...internalRelations,
+    ...externalRelations.map((r) => ({
+      relatedGroup: r.relatedGroupId,
+      relatedUser: r.relatedUserId,
+    })),
+  ];
+  for (const rel of relations) {
     const userId = rel.relatedUser.toString();
     const groupId = rel.relatedGroup.toString();
     userIdToGroupIds[userId] = [...(userIdToGroupIds[userId] ?? []), groupId];
