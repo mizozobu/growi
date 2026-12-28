@@ -29,6 +29,8 @@ import { loadViewerIdentity } from './reviewer-identity';
 const PREFIX = '/cp-review-queue-query-integ';
 const PURPOSE = 'why this change is proposed';
 const MAX_PAGES_TO_FOLLOW = 20;
+const originalExternalMembershipRead =
+  prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser;
 
 type Reviewer = {
   readonly user: HydratedDocument<IUserHasId>;
@@ -181,6 +183,9 @@ describe('listReviewQueue', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    // restoring a spy on a Prisma extension method removes the method instead of putting it back
+    prisma.externalusergrouprelations.findAllUserGroupIdsRelatedToUser =
+      originalExternalMembershipRead;
   });
 
   afterAll(async () => {
