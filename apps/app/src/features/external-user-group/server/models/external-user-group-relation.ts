@@ -1,7 +1,6 @@
 import { toLegacyUserShape } from '@growi/core/dist/models/serializers';
 import { Schema, Types } from 'mongoose';
 
-import type { externalusergrouprelations } from '~/generated/prisma/client';
 import { Prisma } from '~/generated/prisma/client';
 import type { ObjectIdLike } from '~/server/interfaces/mongoose-utils';
 import type { prisma } from '~/utils/prisma';
@@ -21,12 +20,6 @@ const schema = new Schema({
   relatedUser: { type: Schema.Types.ObjectId, ref: 'User', required: true },
 });
 getOrCreateModel('ExternalUserGroupRelation', schema);
-
-// `_id` / `__v` are the backward-compat aliases declared in the extension below.
-export type ExternalUserGroupRelationRow = externalusergrouprelations & {
-  _id: string;
-  __v: number;
-};
 
 type HasId = { _id: ObjectIdLike };
 

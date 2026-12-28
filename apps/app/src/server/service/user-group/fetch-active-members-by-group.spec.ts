@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { mock } from 'vitest-mock-extended';
 
 import type { ExternalUserGroupRow } from '~/features/external-user-group/server/models/external-user-group';
-import type { ExternalUserGroupRelationRow } from '~/features/external-user-group/server/models/external-user-group-relation';
+import type { externalusergrouprelations } from '~/generated/prisma/client';
 import type { PopulatedGrantedGroup } from '~/interfaces/page-grant';
 import type { UserGroupDocument } from '~/server/models/user-group';
 import type { UserGroupRelationDocument } from '~/server/models/user-group-relation';
@@ -65,7 +65,7 @@ const makeRelation = (relatedGroupId: string, relatedUserId: string) =>
 
 /** Build a fake external relation row */
 const makeExternalRelation = (relatedGroupId: string, relatedUserId: string) =>
-  mock<ExternalUserGroupRelationRow>({ relatedGroupId, relatedUserId });
+  mock<externalusergrouprelations>({ relatedGroupId, relatedUserId });
 
 // ---- test suite ------------------------------------------------------------
 
