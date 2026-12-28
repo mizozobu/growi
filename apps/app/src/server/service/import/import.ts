@@ -254,6 +254,7 @@ export class ImportService {
       // `importCollections` runs its collections concurrently, so checking mid-run
       // could race a `sharelinks` import that has not written its rows yet.
       await this.pruneOrphanedShareLinks(collections);
+      await this.pruneOrphanedExternalUserGroupRelations(collections);
 
       await configManager.loadConfigs();
 
@@ -445,6 +446,33 @@ export class ImportService {
     logger.info(
       `Pruned ${orphanIds.length} sharelinks document(s) whose relatedPage no longer exists after import.`,
     );
+  }
+
+  /**
+   * `externalusergrouprelations.relatedUser` / `relatedGroup` are required Prisma
+   * relations, and an import can leave either one pointing at nothing: relations
+   * imported without their users or groups (not selected, or rejected on a unique
+   * key), or groups replaced under the existing relations.
+   */
+  private async pruneOrphanedExternalUserGroupRelations(
+    collections: string[],
+  ): Promise<void> {
+    const affecting = [
+      'users',
+      'externalusergroups',
+      'externalusergrouprelations',
+    ];
+    if (!collections.some((name) => affecting.includes(name))) {
+      return;
+    }
+
+    const { count } =
+      await prisma.externalusergrouprelations.removeAllInvalidRelations();
+    if (count > 0) {
+      logger.info(
+        `Pruned ${count} externalusergrouprelations document(s) whose group or user no longer exists after import.`,
+      );
+    }
   }
 
   /**
